@@ -54,7 +54,7 @@
   /* ---------------- GitHub mode (site hosted on GitHub Pages, no Node server) ----------------
      The admin logs in with a fine-grained GitHub token (this repository only, Contents: read & write).
      The token stays in this browser and is sent only to api.github.com. Every Save = one commit. */
-  const GH = { mode: false, on: false, owner: "", repo: "", branch: "main", token: "", pending: {}, previews: {} };
+  const GH = { mode: false, on: false, pwMode: false, keyFile: undefined, owner: "", repo: "", branch: "main", token: "", pending: {}, previews: {} };
   const GH_KEY = "dje-gh";
   function ghGuessRepo() {
     try { const s = JSON.parse(localStorage.getItem(GH_KEY + "-repo") || "null"); if (s) return s; } catch (e) { /* ignore */ }
@@ -968,6 +968,7 @@
               h("p", null, "Saving to ", h("a", { href: "https://github.com/" + GH.owner + "/" + GH.repo, target: "_blank", rel: "noopener", text: GH.owner + "/" + GH.repo }), " (branch " + GH.branch + ")."),
               h("p", { class: "help", text: "Your access token is kept only in this browser. On a shared computer, use Log out when you finish. To block access completely, delete the token on GitHub (Settings → Developer settings → Fine-grained tokens)." }))
           : h("div", { class: "card" }, h("h3", { text: "🔐 Change password" }), pwForm),
+        GH.on ? ghPasswordCard() : null,
         h("div", { class: "card" }, h("h3", { text: GH.on ? "🕒 Version history" : "🕒 Automatic backups" }),
           h("p", { class: "help", text: GH.on ? "Every Save is kept on GitHub. Load an older version if something goes wrong, then Save to publish it." : "A copy is saved before every change (last 30 kept). Restore one if something goes wrong." }), backupBox),
         h("div", { class: "card" }, h("h3", { text: "📦 Export / import" }),
@@ -992,7 +993,7 @@
     $$("#sidebar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.tab));
     const panel = $("#panel");
     panel.textContent = "";
-    panel.append(...[].concat(panels[state.tab]()));
+    panel.append(...[].concat(panels[state.tab]()).filter(Boolean));
     document.body.classList.remove("menu-open");
     window.scrollTo(0, 0);
     if (location.hash !== "#" + state.tab) history.replaceState(null, "", "#" + state.tab);
@@ -1026,7 +1027,7 @@
   });
   $("#logoutBtn").addEventListener("click", async () => {
     if (state.dirty && !confirm("You have unsaved changes. Log out anyway?")) return;
-    if (GH.mode) { ghForget(); clearDirty(); showGithubLogin(); return; }
+    if (GH.mode) { ghForget(); clearDirty(); showGithubLogin(""); return; }
     try { await api("/api/logout", { method: "POST" }); } catch (e) { /* ignore */ }
     clearDirty(); showLogin();
   });
@@ -1053,7 +1054,7 @@
   }
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (GH.mode) return ghConnect();
+    if (GH.mode) return ghLoginSubmit();
     const err = $("#loginErr"); err.hidden = true;
     try {
       await api("/api/login", { method: "POST", body: { password: $("#loginPw").value } });
@@ -1086,62 +1087,183 @@
     return "";
   }
 
-  function showGithubLogin(msg) {
+  /* ---- Password lock: the GitHub token encrypted with the admin password (AES-GCM, PBKDF2 600k) ---- */
+  const KEY_FILE = "data/admin-key.json";
+  const MIN_PW = 12;
+  const te = new TextEncoder();
+  const b64 = (u8) => btoa(String.fromCharCode(...u8));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function pwKey(pw, salt, iter) {
+    const base = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function lockToken(pw, payload) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
+    const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await pwKey(pw, salt, iter), te.encode(JSON.stringify(payload))));
+    return { v: 1, kdf: "PBKDF2-SHA256", iter, salt: b64(salt), iv: b64(iv), data: b64(data), created: new Date().toISOString() };
+  }
+  async function unlockToken(pw, f) {
+    const key = await pwKey(pw, unb64(f.salt), f.iter);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(f.iv) }, key, unb64(f.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  async function fetchKeyFile() {
+    try {
+      const r = await fetch("../" + KEY_FILE + "?t=" + Date.now(), { cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      return j && j.v === 1 && j.data ? j : null;
+    } catch (e) { return null; }
+  }
+  /** Create, update or delete one file in the repository (used for the password lock). */
+  async function ghPutFile(file, text, message) {
+    let sha;
+    try { sha = (await gh(ghRepoPath() + "/contents/" + file + "?ref=" + encodeURIComponent(GH.branch))).sha; } catch (e) { if (e.status !== 404) throw e; }
+    if (text == null) {
+      if (!sha) return;
+      return gh(ghRepoPath() + "/contents/" + file, { method: "DELETE", body: { message, sha, branch: GH.branch } });
+    }
+    const content = btoa(String.fromCharCode(...te.encode(text)));
+    return gh(ghRepoPath() + "/contents/" + file, { method: "PUT", body: Object.assign({ message, content, branch: GH.branch }, sha ? { sha } : {}) });
+  }
+
+  function showGithubLogin(msg, forceToken) {
     GH.mode = true;
     $("#appView").hidden = true; $("#authView").hidden = false;
-    $("#pwField").hidden = true; $("#loginPw").required = false;
-    const btn = $("#loginBtn"); btn.hidden = false; btn.textContent = "Connect & log in";
-    const note = $("#setupNote"); note.hidden = false; note.textContent = "";
-    note.append(
-      h("strong", { text: "Log in with GitHub" }),
-      h("p", { text: "This website is hosted on GitHub Pages. Every Save publishes your change to GitHub, and the live site updates in about 1–2 minutes." }),
-      h("details", null, h("summary", { text: "How do I get an access token? (one time)" }),
-        h("ol", null,
-          h("li", null, "Open ", h("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener", text: "GitHub → New fine-grained token" }), " (sign in to GitHub)."),
-          h("li", { text: "Token name: DJ website admin. Expiration: e.g. 90 days." }),
-          h("li", { text: "Repository access: Only select repositories → choose this website's repository." }),
-          h("li", { text: "Permissions → Repository permissions → Contents: Read and write." }),
-          h("li", { text: "Generate token, copy it and paste it below. Never share it in chat, email or WhatsApp." }))));
+    const btn = $("#loginBtn"); btn.hidden = false;
     let box = $("#ghFields");
     if (!box) {
       box = h("div", { id: "ghFields" },
-        h("label", { class: "fld" }, h("span", { text: "GitHub repository (owner/name)" }), h("input", { id: "ghRepo", required: true, placeholder: "username/repository", autocomplete: "off", spellcheck: false })),
-        h("label", { class: "fld" }, h("span", { text: "Access token" }), h("input", { id: "ghToken", type: "password", required: true, autocomplete: "off", spellcheck: false, placeholder: "github_pat_…" })),
-        h("label", { class: "chk" }, h("input", { id: "ghRemember", type: "checkbox" }), " Keep me logged in on this device (don't tick on shared computers)"));
+        h("div", { id: "ghTokenFields" },
+          h("label", { class: "fld" }, h("span", { text: "GitHub repository (owner/name)" }), h("input", { id: "ghRepo", placeholder: "username/repository", autocomplete: "off", spellcheck: false })),
+          h("label", { class: "fld" }, h("span", { text: "Access token" }), h("input", { id: "ghToken", type: "password", autocomplete: "off", spellcheck: false, placeholder: "github_pat_…" }))),
+        h("label", { class: "chk" }, h("input", { id: "ghRemember", type: "checkbox" }), " Keep me logged in on this device (don't tick on shared computers)"),
+        h("button", { type: "button", class: "linkish", id: "ghSwitch" }));
       $("#loginErr").before(box);
+      $("#ghSwitch").addEventListener("click", () => showGithubLogin("", !GH.pwMode ? false : true));
     }
     $("#ghRepo").value = $("#ghRepo").value || ghGuessRepo();
-    $("#ghToken").value = "";
+    $("#ghToken").value = ""; $("#loginPw").value = "";
     const err = $("#loginErr"); err.hidden = !msg; err.textContent = msg || "";
+    const note = $("#setupNote"); note.hidden = false; note.textContent = "";
+    const apply = (keyFile) => {
+      GH.keyFile = keyFile;
+      GH.pwMode = !!keyFile && !forceToken;
+      $("#pwField").hidden = !GH.pwMode; $("#loginPw").required = GH.pwMode;
+      $("#ghTokenFields").hidden = GH.pwMode;
+      $("#ghRepo").required = !GH.pwMode; $("#ghToken").required = !GH.pwMode;
+      btn.textContent = GH.pwMode ? "Log in" : "Connect & log in";
+      $("#ghSwitch").hidden = !keyFile;
+      $("#ghSwitch").textContent = GH.pwMode ? "Log in with a GitHub token instead" : "← Log in with the admin password";
+      note.textContent = "";
+      if (GH.pwMode) {
+        note.append(h("strong", { text: "Admin login" }), h("p", { text: "Every Save publishes your change; the live site updates in about 1–2 minutes." }));
+        $("#loginPw").focus();
+      } else {
+        note.append(
+          h("strong", { text: "Log in with GitHub" }),
+          h("p", { text: "This website is hosted on GitHub Pages. Every Save publishes your change to GitHub, and the live site updates in about 1–2 minutes." }),
+          keyFile ? null : h("p", { class: "muted", text: "Tip: after logging in, set an admin password in Account & Backup – next time you only need the password." }),
+          h("details", null, h("summary", { text: "How do I get an access token? (one time)" }),
+            h("ol", null,
+              h("li", null, "Open ", h("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener", text: "GitHub → New fine-grained token" }), " (sign in to GitHub)."),
+              h("li", { text: "Token name: DJ website admin. Expiration: e.g. 90 days." }),
+              h("li", { text: "Repository access: Only select repositories → choose this website's repository." }),
+              h("li", { text: "Permissions → Repository permissions → Contents: Read and write." }),
+              h("li", { text: "Generate token, copy it and paste it below. Never share it in chat, email or WhatsApp." }))));
+      }
+    };
+    apply(GH.keyFile);              // show immediately with what we know
+    fetchKeyFile().then(apply);     // then refresh from the live site
   }
 
-  async function ghConnect(saved) {
-    const err = $("#loginErr");
-    const repoIn = saved ? saved.repo : $("#ghRepo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$|\/+$/g, "");
-    const token = saved ? saved.token : $("#ghToken").value.trim();
+  /** Check the token, then open the admin. store = { remember } to keep it in this browser. */
+  async function ghConnect(creds, store) {
+    const repoIn = String(creds.repo || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$|\/+$/g, "");
     const m = /^([\w.-]+)\/([\w.-]+)$/.exec(repoIn);
-    try {
-      if (!m) throw new Error("Repository must look like username/repository.");
-      if (!token) throw new Error("Please paste your access token.");
-      Object.assign(GH, { owner: m[1], repo: m[2], token });
-      const info = await gh(ghRepoPath());
-      if (!info.permissions || !info.permissions.push) throw new Error("This token can read but not change the repository. Give it Contents: Read and write.");
-      GH.branch = info.default_branch || "main"; GH.on = true;
-      if (!saved) {
-        const keep = $("#ghRemember").checked;
-        try {
-          (keep ? localStorage : sessionStorage).setItem(GH_KEY, JSON.stringify({ repo: repoIn, token }));
-          (keep ? sessionStorage : localStorage).removeItem(GH_KEY);
-          localStorage.setItem(GH_KEY + "-repo", JSON.stringify(repoIn));
-        } catch (e) { /* storage blocked – stays logged in for this page only */ }
-        $("#ghToken").value = "";
-      }
-      await showApp();
-    } catch (ex) {
-      GH.on = false;
-      if (saved) throw ex;
-      err.textContent = ex.status === 404 ? "Repository not found, or this token has no access to it." : ex.message; err.hidden = false;
+    if (!m) throw new Error("Repository must look like username/repository.");
+    if (!creds.token) throw new Error("Please paste your access token.");
+    Object.assign(GH, { owner: m[1], repo: m[2], token: creds.token });
+    let info;
+    try { info = await gh(ghRepoPath()); }
+    catch (e) { GH.on = false; if (e.status === 404) throw new Error("Repository not found, or this token has no access to it."); throw e; }
+    if (!info.permissions || !info.permissions.push) { GH.on = false; throw new Error("This token can read but not change the repository. Give it Contents: Read and write."); }
+    GH.branch = info.default_branch || "main"; GH.on = true;
+    if (store) {
+      try {
+        (store.remember ? localStorage : sessionStorage).setItem(GH_KEY, JSON.stringify({ repo: repoIn, token: creds.token }));
+        (store.remember ? sessionStorage : localStorage).removeItem(GH_KEY);
+        localStorage.setItem(GH_KEY + "-repo", JSON.stringify(repoIn));
+      } catch (e) { /* storage blocked – stays logged in for this page only */ }
     }
+    await showApp();
+  }
+
+  async function ghLoginSubmit() {
+    const err = $("#loginErr"); err.hidden = true;
+    const btn = $("#loginBtn"); const label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Checking…";
+    try {
+      let creds;
+      if (GH.pwMode) {
+        try { creds = await unlockToken($("#loginPw").value, GH.keyFile); }
+        catch (e) { throw new Error("Wrong password."); }
+        try { await ghConnect(creds, { remember: $("#ghRemember").checked }); }
+        catch (e) {
+          if (/not valid or has expired/.test(e.message)) throw new Error("The GitHub token saved with this password has expired. Log in with a new token (link below), then set the password again in Account & Backup.");
+          throw e;
+        }
+      } else {
+        await ghConnect({ repo: $("#ghRepo").value, token: $("#ghToken").value.trim() }, { remember: $("#ghRemember").checked });
+      }
+      $("#ghToken").value = ""; $("#loginPw").value = "";
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+    btn.disabled = false; btn.textContent = label;
+  }
+
+  /** Account tab card: set / change / remove the admin password (GitHub mode). */
+  function ghPasswordCard() {
+    const status = h("p", { class: "help", text: "Checking…" });
+    const p1 = h("input", { type: "password", autocomplete: "new-password", minLength: MIN_PW, required: true });
+    const p2 = h("input", { type: "password", autocomplete: "new-password", required: true });
+    const perr = h("p", { class: "err", hidden: true });
+    const off = h("button", { type: "button", class: "btn btn-danger btn-sm", text: "Turn off password login", hidden: true,
+      onclick: async () => {
+        if (!confirm("Turn off password login? You will need the GitHub token to log in.")) return;
+        try { await ghPutFile(KEY_FILE, null, "Admin: turn off password login"); GH.keyFile = null; refresh(); toast("Password login turned off."); }
+        catch (e) { toast(e.message, true); }
+      } });
+    const refresh = async () => {
+      const k = GH.keyFile !== undefined ? GH.keyFile : (GH.keyFile = await fetchKeyFile());
+      status.textContent = k ? "✔ Password login is ON (set " + new Date(k.created).toLocaleDateString("en-IN") + "). Setting a new password replaces the old one." : "Password login is OFF – you log in with the GitHub token.";
+      off.hidden = !k;
+    };
+    refresh();
+    const form = h("form", {
+      onsubmit: async (e) => {
+        e.preventDefault(); perr.hidden = true;
+        const pw = p1.value;
+        const fail = (m) => { perr.textContent = m; perr.hidden = false; };
+        if (pw.length < MIN_PW) return fail("Use at least " + MIN_PW + " characters – a short sentence is easiest to remember.");
+        if (/^(.)\1+$/.test(pw) || /^(0123456789|1234567890|password|qwerty)/i.test(pw)) return fail("This password is too easy to guess.");
+        if (pw !== p2.value) return fail("The two passwords do not match.");
+        const b = form.querySelector("button[type=submit]"); b.disabled = true; b.textContent = "Saving…";
+        try {
+          const file = await lockToken(pw, { repo: GH.owner + "/" + GH.repo, token: GH.token });
+          await ghPutFile(KEY_FILE, JSON.stringify(file, null, 2), "Admin: set admin password");
+          GH.keyFile = file; form.reset(); refresh();
+          toast("✔ Password set – it works on the login page in about 1–2 minutes.");
+        } catch (err) { fail(err.message); }
+        b.disabled = false; b.textContent = "Save password";
+      }
+    },
+      h("div", { class: "grid-3" },
+        h("label", { class: "fld" }, h("span", { text: "New admin password" }), p1),
+        h("label", { class: "fld" }, h("span", { text: "Repeat password" }), p2)),
+      perr,
+      h("div", { style: "display:flex;gap:.5rem;flex-wrap:wrap" }, h("button", { class: "btn btn-primary", type: "submit", text: "Save password" }), off));
+    return h("div", { class: "card" }, h("h3", { text: "🔑 Admin password" }), status,
+      h("p", { class: "help", text: "Log in with a password instead of the token. The token is locked with this password and stored in the website files, so the password must be long and unique (at least " + MIN_PW + " characters, e.g. a short sentence). If the token expires, log in with a new token and set the password again." }),
+      form);
   }
 
   (async function boot() {
@@ -1155,7 +1277,7 @@
       // no website server → GitHub Pages (or other static hosting): log in with GitHub
       GH.mode = true;
       const saved = ghSaved();
-      if (saved) { try { await ghConnect(saved); return; } catch (e) { /* fall through to the login form */ } }
+      if (saved) { try { await ghConnect(saved, null); return; } catch (e) { /* fall through to the login form */ } }
       showGithubLogin(); return;
     }
     try {

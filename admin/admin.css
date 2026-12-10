@@ -204,3 +204,4 @@ button { cursor: pointer; }
 .chk input { margin-top: .2rem; accent-color: var(--orange); }
 .note details { margin-top: .5rem; }
 .note summary { cursor: pointer; font-weight: 700; color: var(--amber); }
+.linkish { background: none; border: 0; color: var(--amber); text-decoration: underline; font-size: .9rem; padding: .2rem 0; margin: 0 auto .4rem; display: block; cursor: pointer; }

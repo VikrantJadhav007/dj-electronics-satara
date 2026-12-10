@@ -52,6 +52,10 @@ One-time setup – create a token:
 3. Permissions → Repository permissions → **Contents: Read and write**. Set an expiry (e.g. 90 days).
 4. Open `/admin/` on the live site, paste the repository (`owner/name`) and the token.
 
+**Optional – log in with a password instead of the token:** after logging in with the token, open Account & Backup → 🔑 Admin password and set a password (at least 12 characters, e.g. a short sentence).
+The token is then encrypted with that password (AES-256-GCM, PBKDF2 600,000 rounds) and saved as `data/admin-key.json`. Because that file is public, the password must be long and not used anywhere else.
+When the token expires, log in once with a new token and set the password again.
+
 Security: the token stays only in that browser and is sent only to api.github.com. Never share it in chat, email or WhatsApp. Use Log out on shared computers. If a token leaks, delete it on GitHub immediately.
 In GitHub mode the Enquiry Inbox is not available (no server to store enquiries – WhatsApp still works); password and server backups are replaced by GitHub's version history.
 
