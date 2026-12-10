@@ -1,0 +1,12 @@
+{
+  "name": "DJ Electronic's Satara",
+  "short_name": "DJE Satara",
+  "description": "Pixel LED designing, controller programming & DJ amplifiers – Satara",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0714",
+  "theme_color": "#0b0714",
+  "icons": [
+    { "src": "assets/img/logo.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }
+  ]
+}

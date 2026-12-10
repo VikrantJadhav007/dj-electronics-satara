@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Portal · DJ Electronic's Satara</title>
+  <link rel="icon" type="image/png" href="../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- Login -->
+  <section class="auth" id="authView" hidden>
+    <form class="auth-card" id="loginForm">
+      <img src="../assets/img/logo.png" alt="" width="72" height="72">
+      <h1>Admin Portal</h1>
+      <p class="muted">DJ Electronic's Satara</p>
+      <div id="setupNote" class="note" hidden>
+        <strong>Admin password not set yet.</strong>
+        On the computer running the website, open a terminal in the website folder and run:
+        <code>npm run set-password</code>
+        Then refresh this page.
+      </div>
+      <label class="fld" id="pwField">
+        <span>Password</span>
+        <input type="password" id="loginPw" autocomplete="current-password" required>
+      </label>
+      <p class="err" id="loginErr" role="alert" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log in</button>
+      <a class="link" href="../index.html">← Back to website</a>
+    </form>
+  </section>
+
+  <!-- App -->
+  <div class="app" id="appView" hidden>
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <a class="tb-brand" href="../index.html" target="_blank" rel="noopener">
+        <img src="../assets/img/logo.png" alt="" width="34" height="34" id="tbLogo">
+        <span><strong>Admin Portal</strong><small>DJ Electronic's Satara</small></span>
+      </a>
+      <span class="dirty" id="dirtyBadge" hidden>● Unsaved changes</span>
+      <div class="tb-actions">
+        <a class="btn btn-ghost btn-sm" href="../index.html" target="_blank" rel="noopener">View site ↗</a>
+        <button class="btn btn-primary btn-sm" id="saveBtn" disabled>Save changes</button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn">Log out</button>
+      </div>
+    </header>
+
+    <nav class="sidebar" id="sidebar" aria-label="Admin sections">
+      <button data-tab="dashboard" class="active">📊 Dashboard</button>
+      <button data-tab="enquiries">📥 Enquiry Inbox <span class="nav-badge" id="enqBadge" hidden></span></button>
+      <button data-tab="calendar">📅 Booking Calendar</button>
+      <button data-tab="business">🏢 Business Info</button>
+      <button data-tab="sections">🗂️ Tabs &amp; Sections</button>
+      <button data-tab="hero">✨ Home Banner</button>
+      <button data-tab="welcome">🔔 Welcome Sound</button>
+      <button data-tab="products">💡 Products</button>
+      <button data-tab="services">🛠️ Services &amp; Steps</button>
+      <button data-tab="gallery">🖼️ Gallery</button>
+      <button data-tab="videos">🎬 Videos</button>
+      <button data-tab="reviews">⭐ Reviews</button>
+      <button data-tab="occasions">🎉 Festivals</button>
+      <button data-tab="texts">🔤 Website Texts</button>
+      <button data-tab="account">🔐 Account &amp; Backup</button>
+    </nav>
+
+    <main class="panel" id="panel" tabindex="-1"></main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../assets/js/i18n.js?v=20261210b"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

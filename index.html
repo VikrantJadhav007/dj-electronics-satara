@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DJ Electronic's Satara | Pixel LED Designing, Controller Programming &amp; DJ Amplifiers</title>
+  <meta name="description" content="DJ Electronic's Satara – all types of Pixel LED designing, controller programming and DJ amplifiers. Pixel gates, thoran, pixel chakri, pixel round, pixel belts. Ranapratap Nagar, Saidapur, Satara.">
+  <meta name="keywords" content="DJ Satara, Pixel LED Satara, Pixel Gate, Pixel Chakri, Thoran LED, DJ Amplifier Satara, LED controller programming">
+  <meta name="theme-color" content="#0b0714">
+  <meta property="og:title" content="DJ Electronic's Satara">
+  <meta property="og:description" content="Pixel LED designing, controller programming & DJ amplifiers – Satara.">
+  <meta property="og:image" content="assets/img/dj-truck.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/img/logo.png">
+  <link rel="apple-touch-icon" href="assets/img/logo.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261210c">
+  <script type="application/ld+json" id="ldjson">{}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#home">
+        <img src="assets/img/logo.png" alt="" width="44" height="44" data-img="settings.logo">
+        <span class="brand-text">
+          <strong data-c="settings.businessName">DJ ELECTRONIC'S</strong>
+          <small data-c="settings.tagline">SATARA</small>
+        </span>
+      </a>
+
+      <!-- Links are built from Admin → Tabs & Sections -->
+      <nav class="main-nav" id="mainNav" aria-label="Main"></nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिं</button>
+          <button type="button" data-lang="mr" aria-pressed="false" lang="mr">मरा</button>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="home">
+      <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> <span data-c="hero.eyebrow"></span></p>
+          <h1 class="hero-title">
+            <span class="glow-text" data-c="settings.businessName">DJ ELECTRONIC'S</span>
+            <span class="hero-sub" data-c="settings.tagline">SATARA</span>
+          </h1>
+          <p class="hero-lead" data-c="hero.lead"></p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" data-tel href="#">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+              <span data-i18n="cta.call">Call Now</span>
+            </a>
+            <a class="btn btn-wa" href="#" target="_blank" rel="noopener" data-wa="general">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.75-.86-2-.96-.28-.1-.48-.15-.68.15-.2.3-.78.96-.95 1.16-.18.2-.35.22-.65.07a8.1 8.1 0 0 1-2.4-1.480 9 9 0 0 1-1.66-2.06c-.17-.3 0-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.5h-.57a1.1 1.1 0 0 0-.8.37 3.35 3.35 0 0 0-1.04 2.5 5.8 5.8 0 0 0 1.22 3.1 13.3 13.3 0 0 0 5.1 4.5c.7.3 1.26.49 1.69.62.71.23 1.360.2 1.87.12.57-.08 1.75-.72 2-1.4.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35zM12 2a10 10 0 0 0-8.6 15.1L2 22l5.03-1.32A10 10 0 1 0 12 2z"/></svg>
+              <span data-i18n="cta.whatsapp">WhatsApp</span>
+            </a>
+            <a class="btn btn-ghost" href="#studio" data-i18n="cta.try" id="heroStudioBtn">Try LED Studio</a>
+          </div>
+          <ul class="hero-tags" id="heroTags"></ul>
+        </div>
+        <div class="hero-visual">
+          <div class="truck-frame">
+            <img src="assets/img/dj-truck.jpg" alt="DJ sound and light setup" width="549" height="915" fetchpriority="high" data-img="hero.image">
+            <span class="truck-badge" data-c="hero.badge">DJE SATARA</span>
+          </div>
+          <div class="orbit orbit-1"><img src="assets/img/pixel-round.jpg" alt="" data-img="hero.orbit.0"></div>
+          <div class="orbit orbit-2"><img src="assets/img/pixel-chakri.jpg" alt="" data-img="hero.orbit.1"></div>
+          <div class="orbit orbit-3"><img src="assets/img/pixel-gate.jpg" alt="" data-img="hero.orbit.2"></div>
+        </div>
+      </div>
+      <a href="#main-sections" class="scroll-cue" aria-label="Scroll down"><span></span></a>
+    </section>
+
+    <!-- ============ MARQUEE (product names) ============ -->
+    <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marqueeTrack"></div></div>
+
+    <!-- Sections below are re-ordered / hidden from Admin → Tabs & Sections -->
+    <div id="main-sections">
+
+    <!-- ============ PRODUCTS ============ -->
+    <section class="section" id="products">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker" data-i18n="products.kicker">Our Products</p>
+          <h2 data-i18n="products.title">Light up every celebration</h2>
+          <p class="section-lead" data-i18n="products.lead"></p>
+        </header>
+        <div class="filters reveal" id="filters" role="tablist" aria-label="Product categories"></div>
+        <div class="product-grid" id="productGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ SERVICES ============ -->
+    <section class="section" id="services">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker" data-i18n="services.kicker">What we do</p>
+          <h2 data-i18n="services.title">Design. Program. Power.</h2>
+        </header>
+        <div class="service-grid" id="serviceGrid"></div>
+        <div class="process reveal" id="processBox">
+          <h3 class="process-title" data-i18n="process.title">How it works</h3>
+          <ol class="steps" id="steps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LED STUDIO ============ -->
+    <section class="section" id="studio">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker"><span class="new-badge" data-i18n="studio.new">NEW</span> <span data-i18n="studio.kicker">Interactive</span></p>
+          <h2 data-i18n="studio.title">Pixel LED Studio</h2>
+          <p class="section-lead" data-i18n="studio.lead"></p>
+        </header>
+
+        <div class="studio reveal">
+          <div class="studio-stage">
+            <canvas id="studioCanvas" aria-label="Pixel LED preview" role="img"></canvas>
+            <div class="stage-label" id="stageLabel"></div>
+          </div>
+
+          <div class="studio-panel">
+            <fieldset class="ctrl">
+              <legend data-i18n="studio.shape">Shape</legend>
+              <div class="seg" id="shapeSeg">
+                <button type="button" data-shape="gate" class="is-active" data-i18n="shape.gate">Pixel Gate</button>
+                <button type="button" data-shape="chakri" data-i18n="shape.chakri">Pixel Chakri</button>
+                <button type="button" data-shape="round" data-i18n="shape.round">Pixel Round</button>
+                <button type="button" data-shape="thoran" data-i18n="shape.thoran">Thoran</button>
+                <button type="button" data-shape="belt" data-i18n="shape.belt">Pixel Belt</button>
+                <button type="button" data-shape="text" class="seg-new" data-i18n="shape.text">Name Board</button>
+              </div>
+            </fieldset>
+
+            <div class="ctrl" id="textCtrl" hidden>
+              <label for="boardText" class="ctrl-label"><span data-i18n="studio.text">Your text</span></label>
+              <input type="text" id="boardText" class="board-input" maxlength="40" data-i18n-ph="studio.text.ph">
+            </div>
+
+            <fieldset class="ctrl">
+              <legend data-i18n="studio.effect">Effect</legend>
+              <div class="seg" id="effectSeg">
+                <button type="button" data-effect="rainbow" class="is-active" data-i18n="fx.rainbow">Rainbow</button>
+                <button type="button" data-effect="chase" data-i18n="fx.chase">Chase</button>
+                <button type="button" data-effect="wave" data-i18n="fx.wave">Wave</button>
+                <button type="button" data-effect="sparkle" data-i18n="fx.sparkle">Sparkle</button>
+                <button type="button" data-effect="breathe" data-i18n="fx.breathe">Breathe</button>
+              </div>
+            </fieldset>
+
+            <fieldset class="ctrl">
+              <legend data-i18n="studio.color">Colour</legend>
+              <div class="swatches" id="swatches">
+                <button type="button" class="sw sw-multi is-active" data-color="multi" aria-label="Multicolour"></button>
+                <button type="button" class="sw" data-color="#ff6a00" style="--c:#ff6a00" aria-label="Orange"></button>
+                <button type="button" class="sw" data-color="#ff1f4b" style="--c:#ff1f4b" aria-label="Red"></button>
+                <button type="button" class="sw" data-color="#ffd000" style="--c:#ffd000" aria-label="Yellow"></button>
+                <button type="button" class="sw" data-color="#18e06b" style="--c:#18e06b" aria-label="Green"></button>
+                <button type="button" class="sw" data-color="#1ea7ff" style="--c:#1ea7ff" aria-label="Blue"></button>
+                <button type="button" class="sw" data-color="#c03bff" style="--c:#c03bff" aria-label="Purple"></button>
+                <label class="sw sw-custom" aria-label="Custom colour">
+                  <input type="color" id="customColor" value="#00ffd5">
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="ctrl">
+              <label for="speed" class="ctrl-label"><span data-i18n="studio.speed">Speed</span> <output id="speedOut">5</output></label>
+              <input type="range" id="speed" min="1" max="10" value="5">
+            </div>
+
+            <button type="button" class="btn btn-wa btn-block" id="sendDesign">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.75-.86-2-.96-.28-.1-.48-.15-.68.15-.2.3-.78.96-.95 1.16-.18.2-.35.22-.65.07a8.1 8.1 0 0 1-2.4-1.48 9 9 0 0 1-1.66-2.06c-.17-.3 0-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.220-.24-.58-.49-.5-.67-.5h-.57a1.1 1.1 0 0 0-.8.37 3.35 3.35 0 0 0-1.04 2.5 5.8 5.8 0 0 0 1.22 3.1 13.3 13.3 0 0 0 5.1 4.5c.7.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.75-.72 2-1.4.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35zM12 2a10 10 0 0 0-8.6 15.1L2 22l5.03-1.32A10 10 0 1 0 12 2z"/></svg>
+              <span data-i18n="studio.send">Send this design on WhatsApp</span>
+            </button>
+            <div class="studio-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="downloadDesign">⬇ <span data-i18n="studio.download">Download image</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="shareDesign">🔗 <span data-i18n="studio.share">Share design</span></button>
+            </div>
+            <p class="fine" data-i18n="studio.note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ GALLERY ============ -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker" data-i18n="gallery.kicker">Gallery</p>
+          <h2 data-i18n="gallery.title">Our work in lights</h2>
+        </header>
+        <div class="gallery" id="galleryGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ VIDEOS ============ -->
+    <section class="section" id="videos">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker" data-i18n="videos.kicker">Videos</p>
+          <h2 data-i18n="videos.title">See our lights in action</h2>
+          <p class="section-lead" data-i18n="videos.lead"></p>
+        </header>
+        <div class="video-grid" id="videoGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ REVIEWS ============ -->
+    <section class="section" id="reviews">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker" data-i18n="reviews.kicker">Reviews</p>
+          <h2 data-i18n="reviews.title">What our customers say</h2>
+          <p class="section-lead" id="reviewSummary"></p>
+        </header>
+        <div class="review-grid" id="reviewGrid"></div>
+        <div class="review-cta reveal" id="reviewCta">
+          <a class="btn btn-ghost" id="googleReviewBtn" href="#" target="_blank" rel="noopener">⭐ <span data-i18n="reviews.google">Review us on Google</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BOOKING CALENDAR ============ -->
+    <section class="section" id="calendar">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker" data-i18n="cal.kicker">Availability</p>
+          <h2 data-i18n="cal.title">Check free dates</h2>
+          <p class="section-lead" data-i18n="cal.lead"></p>
+        </header>
+        <div class="cal-wrap reveal">
+          <div class="cal-card">
+            <div class="cal-head">
+              <button type="button" class="cal-nav" id="calPrev" aria-label="Previous month">‹</button>
+              <h3 id="calMonth" aria-live="polite"></h3>
+              <button type="button" class="cal-nav" id="calNext" aria-label="Next month">›</button>
+            </div>
+            <div class="cal-grid cal-dow" id="calDow" aria-hidden="true"></div>
+            <div class="cal-grid" id="calDays" role="grid"></div>
+            <ul class="cal-legend">
+              <li><i class="lg-free"></i><span data-i18n="cal.free">Available</span></li>
+              <li><i class="lg-limited"></i><span data-i18n="cal.limited">Few slots left</span></li>
+              <li><i class="lg-booked"></i><span data-i18n="cal.booked">Booked</span></li>
+            </ul>
+          </div>
+          <div class="cal-side" id="calSide">
+            <p class="cal-hint" id="calHint" data-i18n="cal.tap">Tap an available date to send a booking request.</p>
+            <div class="cal-picked" id="calPicked" hidden>
+              <p class="cal-picked-date" id="calPickedDate"></p>
+              <p class="cal-picked-status" id="calPickedStatus"></p>
+              <button type="button" class="btn btn-primary btn-block" id="calUseForm"><span data-i18n="cal.useForm">Fill booking form</span></button>
+              <button type="button" class="btn btn-wa btn-block" id="calAskWa"><span data-i18n="cal.askWa">Ask on WhatsApp</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ENQUIRY ============ -->
+    <section class="section" id="enquiry">
+      <div class="container enquiry">
+        <div class="enquiry-copy reveal">
+          <p class="kicker" data-i18n="enq.kicker">Get a quote</p>
+          <h2 data-i18n="enq.title">Planning a festival or event?</h2>
+          <p class="section-lead" data-i18n="enq.lead"></p>
+          <ul class="occasions" id="occasions"></ul>
+        </div>
+
+        <form class="enquiry-form reveal" id="enquiryForm" novalidate>
+          <div class="field">
+            <label for="fName" data-i18n="form.name">Your name</label>
+            <input id="fName" name="name" type="text" autocomplete="name" required data-i18n-ph="form.name.ph">
+          </div>
+          <div class="field">
+            <label for="fPhone" data-i18n="form.phone">Mobile number</label>
+            <input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" required data-i18n-ph="form.phone.ph">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="fProduct" data-i18n="form.product">Product / Service</label>
+              <select id="fProduct" name="product"></select>
+            </div>
+            <div class="field">
+              <label for="fDate" data-i18n="form.date">Event date</label>
+              <input id="fDate" name="date" type="date">
+            </div>
+          </div>
+          <div class="field">
+            <label for="fMsg" data-i18n="form.msg">Message</label>
+            <textarea id="fMsg" name="message" rows="3" maxlength="1000" data-i18n-ph="form.msg.ph"></textarea>
+          </div>
+          <!-- spam trap: real visitors never see or fill this -->
+          <div class="hp-field" aria-hidden="true"><label>Website <input type="text" id="fWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="consent">
+            <input type="checkbox" id="fConsent" required>
+            <span data-i18n="form.consent">I agree that DJ Electronic's Satara may keep my details to reply to this enquiry.</span>
+          </label>
+          <p class="form-error" id="formError" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary btn-block">
+            <span data-i18n="form.submit">Send enquiry on WhatsApp</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="section" id="contact">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="kicker" data-i18n="contact.kicker">Contact</p>
+          <h2 data-i18n="contact.title">Visit or call us</h2>
+        </header>
+
+        <div class="contact-grid">
+          <div class="contact-card reveal">
+            <div class="owner">
+              <img src="assets/img/logo.png" alt="" width="64" height="64" data-img="settings.logo">
+              <div>
+                <strong data-c="settings.owner"></strong>
+                <small data-c="settings.role"></small>
+              </div>
+            </div>
+            <ul class="contact-list">
+              <li>
+                <span class="ci" aria-hidden="true">📞</span>
+                <div><small data-i18n="contact.phone">Phone</small><a data-tel data-tel-text href="#"></a></div>
+              </li>
+              <li>
+                <span class="ci ci-wa" aria-hidden="true">💬</span>
+                <div><small data-i18n="contact.wa">WhatsApp</small><a data-wa="general" data-wa-text href="#" target="_blank" rel="noopener"></a></div>
+              </li>
+              <li id="emailRow">
+                <span class="ci" aria-hidden="true">✉️</span>
+                <div><small data-i18n="contact.email">Email</small><a data-mail href="#"></a></div>
+              </li>
+              <li>
+                <span class="ci" aria-hidden="true">📍</span>
+                <div><small data-i18n="contact.address">Address</small><span data-c="settings.address"></span></div>
+              </li>
+            </ul>
+            <div class="contact-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="saveContact"><span data-i18n="contact.save">Save contact</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="shareBtn"><span data-i18n="contact.share">Share</span></button>
+              <a class="btn btn-ghost btn-sm" id="directionsBtn" href="#" target="_blank" rel="noopener"><span data-i18n="contact.directions">Directions</span></a>
+            </div>
+          </div>
+
+          <div class="qr-card reveal" id="qrCard">
+            <img src="assets/img/whatsapp-qr.jpg" alt="WhatsApp business QR code" loading="lazy" width="385" height="410" data-img="settings.qr">
+            <p data-i18n="contact.qr">Scan to chat on WhatsApp Business</p>
+          </div>
+
+          <div class="map-card reveal">
+            <iframe id="mapFrame" title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </div><!-- /#main-sections -->
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/img/logo.png" alt="" width="48" height="48" data-img="settings.logo">
+        <div>
+          <strong><span data-c="settings.businessName"></span> <span data-c="settings.tagline"></span></strong>
+          <p data-i18n="footer.tag"></p>
+        </div>
+      </div>
+      <nav class="footer-nav" id="footerNav" aria-label="Footer"></nav>
+      <button type="button" class="replay-welcome" id="replayWelcome" hidden>🔔 <span data-i18n="welcome.replay">Play welcome sound</span></button>
+      <p class="copyright"><span>© <span id="year"></span> <span data-c="settings.businessName"></span> <span data-c="settings.tagline"></span>. <span data-i18n="footer.rights">All rights reserved.</span></span>
+        <a class="admin-link" href="admin/index.html" rel="nofollow">🔐 <span data-i18n="footer.admin">Admin Portal</span></a></p>
+    </div>
+  </footer>
+
+  <!-- Mobile action bar -->
+  <div class="action-bar" aria-label="Quick actions">
+    <a data-tel href="#" class="ab-call"><span aria-hidden="true">📞</span> <span data-i18n="cta.call">Call Now</span></a>
+    <a href="#" target="_blank" rel="noopener" class="ab-wa" data-wa="general"><span aria-hidden="true">💬</span> <span data-i18n="cta.whatsapp">WhatsApp</span></a>
+  </div>
+
+  <!-- Floating WhatsApp (desktop) -->
+  <a class="fab-wa" href="#" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" data-wa="general">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.75-.86-2-.96-.28-.1-.48-.15-.68.15-.2.3-.78.96-.95 1.16-.18.2-.35.22-.65.07a8.1 8.1 0 0 1-2.4-1.48 9 9 0 0 1-1.66-2.06c-.17-.3 0-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.5h-.57a1.1 1.1 0 0 0-.8.37 3.35 3.35 0 0 0-1.04 2.5 5.8 5.8 0 0 0 1.22 3.1 13.3 13.3 0 0 0 5.1 4.5c.7.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.75-.72 2-1.4.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35zM12 2a10 10 0 0 0-8.6 15.1L2 22l5.03-1.32A10 10 0 1 0 12 2z"/></svg>
+  </a>
+  <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+  <!-- Lightbox -->
+  <dialog class="lightbox" id="lightbox">
+    <button class="lb-close" id="lbClose" aria-label="Close">×</button>
+    <img id="lbImg" alt="">
+    <p id="lbCap"></p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/i18n.js?v=20261210c"></script>
+  <script src="data/content.js?v=20261210c"></script>
+  <script src="assets/js/main.js?v=20261210c"></script>
+  <script src="assets/js/welcome.js?v=20261210c"></script>
+</body>
+</html>

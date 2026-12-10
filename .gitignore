@@ -1,0 +1,9 @@
+# Private – never upload
+data/admin.json
+data/enquiries.json
+data/backups/*
+!data/backups/.gitkeep
+*.tmp
+node_modules/
+.env
+.claude/
