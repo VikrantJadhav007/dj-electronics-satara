@@ -197,3 +197,10 @@ button { cursor: pointer; }
 .acal-legend .lg { padding: .2rem .6rem; border-radius: 6px; border: 1px solid var(--border); }
 .acal-legend .lg.st-free { background: rgba(37, 211, 102, .15); } .acal-legend .lg.st-limited { background: rgba(255, 179, 0, .2); } .acal-legend .lg.st-booked { background: rgba(255, 45, 85, .22); }
 @media (max-width: 640px) { .enq-facts { grid-template-columns: 1fr; } .enq-facts dt { margin-top: .3rem; } .acal-day { min-height: 46px; } .acal-day small { font-size: .62rem; } }
+
+/* ---------- GitHub login ---------- */
+#ghFields { display: grid; gap: .2rem; text-align: left; }
+.chk { display: flex; gap: .5rem; align-items: flex-start; font-size: .9rem; color: var(--muted); margin: .3rem 0 .6rem; cursor: pointer; }
+.chk input { margin-top: .2rem; accent-color: var(--orange); }
+.note details { margin-top: .5rem; }
+.note summary { cursor: pointer; font-weight: 700; color: var(--amber); }

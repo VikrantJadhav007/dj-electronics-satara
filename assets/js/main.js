@@ -838,6 +838,20 @@
 
   /* ---------------- Start ---------------- */
   applyLang(detectLang());
+
+  // Hosts like GitHub Pages cache data/content.js for a few minutes – fetch the newest content and re-render if it changed
+  if (/^https?:$/.test(location.protocol)) {
+    fetch("data/content.json?t=" + Date.now(), { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((fresh) => {
+        if (!fresh || !fresh.settings || !Array.isArray(fresh.products) || fresh.updatedAt === C.updatedAt) return;
+        Object.keys(C).forEach((k) => { if (k !== "settings") delete C[k]; });
+        Object.keys(fresh).forEach((k) => { if (k !== "settings") C[k] = fresh[k]; });
+        Object.keys(S).forEach((k) => delete S[k]); Object.assign(S, fresh.settings);
+        applyLang(lang);
+      })
+      .catch(() => { /* offline or no JSON – keep what we have */ });
+  }
   // shared helpers for welcome.js
   window.DJE = { t, L, applyLang, getLang: () => lang };
   document.documentElement.classList.remove("no-js");

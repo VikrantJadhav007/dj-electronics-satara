@@ -42,6 +42,21 @@ Every text field has English, Hindi and Marathi. Empty Hindi/Marathi falls back 
 - `data/enquiries.json` – enquiries from the website form (personal data – never served to visitors; delete old ones regularly)
 - `data/admin.json` – password hash (never served to visitors; **do not share or commit**)
 
+## Admin portal on GitHub Pages (GitHub mode)
+When the site runs on GitHub Pages there is no server, so the admin portal logs in with a GitHub access token instead of a password.
+Every **Save changes** becomes one commit to the repository, and the live site updates in about 1–2 minutes (the admin shows "Live now" when it is).
+
+One-time setup – create a token:
+1. GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate new token.
+2. Repository access: **Only select repositories** → this website's repository.
+3. Permissions → Repository permissions → **Contents: Read and write**. Set an expiry (e.g. 90 days).
+4. Open `/admin/` on the live site, paste the repository (`owner/name`) and the token.
+
+Security: the token stays only in that browser and is sent only to api.github.com. Never share it in chat, email or WhatsApp. Use Log out on shared computers. If a token leaks, delete it on GitHub immediately.
+In GitHub mode the Enquiry Inbox is not available (no server to store enquiries – WhatsApp still works); password and server backups are replaced by GitHub's version history.
+
+If you also edit locally (`npm start`), run `git pull` before pushing so online admin changes are not overwritten.
+
 ## Hosting notes
 - The site must run with `npm start` on a host that supports Node.js (VPS, Render, Railway, etc.) for the admin portal to work.
   Static-only hosting shows the website but cannot save admin changes.

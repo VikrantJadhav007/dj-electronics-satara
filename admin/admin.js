@@ -30,6 +30,7 @@
   const niceDate = (key) => key ? new Date(key + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "—";
 
   async function refreshEnquiryBadge() {
+    if (GH.on) return [];
     try {
       const r = await api("/api/enquiries");
       state.enquiries = r.enquiries;
@@ -49,6 +50,89 @@
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const state = { content: null, dirty: false, tab: "dashboard" };
   const openItems = new WeakSet();
+
+  /* ---------------- GitHub mode (site hosted on GitHub Pages, no Node server) ----------------
+     The admin logs in with a fine-grained GitHub token (this repository only, Contents: read & write).
+     The token stays in this browser and is sent only to api.github.com. Every Save = one commit. */
+  const GH = { mode: false, on: false, owner: "", repo: "", branch: "main", token: "", pending: {}, previews: {} };
+  const GH_KEY = "dje-gh";
+  function ghGuessRepo() {
+    try { const s = JSON.parse(localStorage.getItem(GH_KEY + "-repo") || "null"); if (s) return s; } catch (e) { /* ignore */ }
+    if (/\.github\.io$/i.test(location.hostname)) {
+      const owner = location.hostname.split(".")[0];
+      const first = location.pathname.split("/")[1] || "";
+      return owner + "/" + (first && first !== "admin" ? first : owner + ".github.io");
+    }
+    return "";
+  }
+  function ghSaved() {
+    for (const st of [sessionStorage, localStorage]) {
+      try { const v = JSON.parse(st.getItem(GH_KEY) || "null"); if (v && v.token && v.repo) return v; } catch (e) { /* ignore */ }
+    }
+    return null;
+  }
+  function ghForget() { try { sessionStorage.removeItem(GH_KEY); localStorage.removeItem(GH_KEY); } catch (e) { /* ignore */ } GH.token = ""; GH.on = false; }
+  async function gh(path, opts = {}) {
+    const res = await fetch("https://api.github.com" + path, {
+      method: opts.method || "GET", cache: "no-store",
+      headers: Object.assign({ Authorization: "Bearer " + GH.token, Accept: opts.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+        opts.body ? { "Content-Type": "application/json" } : {}),
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+    if (opts.raw && res.ok) return res.text();
+    let data = {}; try { data = await res.json(); } catch (e) { /* empty */ }
+    if (res.status === 401) { ghForget(); throw new Error("GitHub token is not valid or has expired. Please log in again with a new token."); }
+    if (!res.ok) { const err = new Error((data && data.message) || "GitHub request failed (" + res.status + ")"); err.status = res.status; throw err; }
+    return data;
+  }
+  const ghRepoPath = () => "/repos/" + encodeURIComponent(GH.owner) + "/" + encodeURIComponent(GH.repo);
+  const ghFile = (file, ref) => gh(ghRepoPath() + "/contents/" + file + "?ref=" + encodeURIComponent(ref || GH.branch), { raw: true });
+
+  /** Commit content.json + content.js + newly uploaded files as ONE commit on the branch. */
+  async function ghCommit(content, message) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ref = await gh(ghRepoPath() + "/git/ref/heads/" + encodeURIComponent(GH.branch));
+      const head = await gh(ghRepoPath() + "/git/commits/" + ref.object.sha);
+      const tree = [
+        { path: "data/content.json", mode: "100644", type: "blob", content: JSON.stringify(content, null, 2) },
+        { path: "data/content.js", mode: "100644", type: "blob", content: "window.SITE_CONTENT = " + JSON.stringify(content).replace(/</g, "\\u003c") + ";\n" }
+      ];
+      // only upload files that the content still uses
+      const used = JSON.stringify(content);
+      for (const [p, b64] of Object.entries(GH.pending)) {
+        if (!used.includes('"' + p + '"')) continue;
+        const blob = await gh(ghRepoPath() + "/git/blobs", { method: "POST", body: { content: b64, encoding: "base64" } });
+        tree.push({ path: p, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      const newTree = await gh(ghRepoPath() + "/git/trees", { method: "POST", body: { base_tree: head.tree.sha, tree } });
+      const commit = await gh(ghRepoPath() + "/git/commits", { method: "POST", body: { message, tree: newTree.sha, parents: [ref.object.sha] } });
+      try {
+        await gh(ghRepoPath() + "/git/refs/heads/" + encodeURIComponent(GH.branch), { method: "PATCH", body: { sha: commit.sha, force: false } });
+        GH.pending = {};
+        return commit;
+      } catch (e) { if (e.status !== 422 || attempt) throw e; /* branch moved meanwhile – rebuild on top and retry once */ }
+    }
+  }
+  /** Keep an uploaded file in memory until Save (GitHub mode) or send it to the server. */
+  async function uploadFile(dataUrl) {
+    if (!GH.on) return api("/api/upload", { method: "POST", body: { dataUrl } });
+    const m = /^data:([\w/+.-]+);base64,(.+)$/.exec(dataUrl);
+    const ext = m && { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/wav": "wav" }[m[1]];
+    if (!ext) throw new Error("Unsupported file type.");
+    const p = "uploads/" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+    GH.pending[p] = m[2]; GH.previews[p] = dataUrl;
+    return { path: p };
+  }
+  /** After a save, watch the live site until GitHub Pages serves the new version. */
+  async function ghWatchLive(stamp) {
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 8000));
+      try {
+        const live = await (await fetch("../data/content.json?t=" + Date.now(), { cache: "no-store" })).json();
+        if (live.updatedAt === stamp) { toast("🌐 Live now – the website shows your changes."); return; }
+      } catch (e) { /* keep waiting */ }
+    }
+  }
 
   /* ---------------- tiny DOM helper ---------------- */
   function h(tag, attrs, ...kids) {
@@ -167,7 +251,7 @@
     });
   }
 
-  const imgSrc = (p) => (p && !/^https?:/.test(p) ? "/" + p : p || "");
+  const imgSrc = (p) => (GH.previews[p] || (p && !/^https?:/.test(p) ? (GH.on ? "../" : "/") + p : p || ""));
 
   function imageField(label, obj, key, opt = {}) {
     const thumb = h("div", { class: "thumb" });
@@ -185,7 +269,7 @@
         try {
           thumb.textContent = "Uploading…";
           const dataUrl = await resizeImage(f, opt.max || 1600, opt.png);
-          const r = await api("/api/upload", { method: "POST", body: { dataUrl } });
+          const r = await uploadFile(dataUrl);
           obj[key] = r.path; markDirty(); refresh(); opt.onInput && opt.onInput();
           toast("Image uploaded – remember to Save changes.");
         } catch (err) { refresh(); toast(err.message, true); }
@@ -215,7 +299,7 @@
     const info = h("span", { class: "path" });
     const refresh = () => {
       player.hidden = !obj[key];
-      if (obj[key]) player.src = "/" + obj[key]; else player.removeAttribute("src");
+      if (obj[key]) player.src = imgSrc(obj[key]); else player.removeAttribute("src");
       info.textContent = obj[key] ? obj[key] : (opt.none || "No recording – the browser voice is used.");
     };
     const fileInput = h("input", {
@@ -229,7 +313,7 @@
           let dataUrl = await readDataUrl(f);
           // some systems report no / odd type for .mp3 or .m4a – normalise it; the server checks the real file content
           dataUrl = dataUrl.replace(/^data:[^;]*;/, "data:" + (/\.m4a$/i.test(f.name) ? "audio/mp4" : /\.ogg$/i.test(f.name) ? "audio/ogg" : /\.wav$/i.test(f.name) ? "audio/wav" : "audio/mpeg") + ";");
-          const r = await api("/api/upload", { method: "POST", body: { dataUrl } });
+          const r = await uploadFile(dataUrl);
           obj[key] = r.path; markDirty(); refresh();
           toast("Audio uploaded – remember to Save changes.");
         } catch (err) { refresh(); toast(err.message, true); }
@@ -328,7 +412,7 @@
       return [
         panelHead("Welcome 👋", "Manage everything on the DJ Electronic's Satara website from here."),
         h("div", { class: "stats" },
-          (() => {
+          GH.on ? null : (() => {
             const s = stat("…", "New enquiries", "enquiries");
             refreshEnquiryBadge().then((list) => { $("b", s).textContent = list.filter((e) => e.status === "new").length + " / " + list.length; });
             return s;
@@ -425,6 +509,8 @@
 
     /* ---------- 📥 Enquiry Inbox ---------- */
     enquiries() {
+      if (GH.on) return [panelHead("Enquiry Inbox", "Not available on GitHub Pages."),
+        h("div", { class: "card help-box", text: "GitHub Pages only hosts files, so website enquiries cannot be stored here. Visitors' enquiries still reach you on WhatsApp. The Enquiry Inbox works when the website runs on a Node.js host (npm start)." })];
       const view = { status: "all", q: "" };
       const listBox = h("div", { class: "enq-list" }, h("p", { class: "muted", text: "Loading enquiries…" }));
       const chips = h("div", { class: "enq-chips" });
@@ -809,6 +895,7 @@
       const pw = { current: "", next: "", again: "" };
       const backupBox = h("div", { class: "backup-list" }, h("p", { class: "muted", text: "Loading…" }));
       const loadBackups = async () => {
+        if (GH.on) return loadHistory();
         try {
           const r = await api("/api/backups");
           backupBox.textContent = "";
@@ -827,6 +914,23 @@
           });
         } catch (e) { backupBox.textContent = e.message; }
       };
+      async function loadHistory() {
+        try {
+          const list = await gh(ghRepoPath() + "/commits?path=data/content.json&per_page=25&sha=" + encodeURIComponent(GH.branch));
+          backupBox.textContent = "";
+          list.forEach((c, i) => {
+            const when = new Date(c.commit.committer.date).toLocaleString("en-IN");
+            backupBox.append(h("div", null, h("span", { text: when + (i === 0 ? "  (current)" : "") }), i === 0 ? null : h("button", {
+              type: "button", class: "btn btn-ghost btn-sm", text: "Load this version",
+              onclick: async () => {
+                if (!confirm("Load the website content from " + when + "?" + (state.dirty ? "\nYour unsaved changes will be lost." : "") + "\nIt goes live only after you click Save changes.")) return;
+                try { state.content = JSON.parse(await ghFile("data/content.json", c.sha)); markDirty(); toast("Old version loaded – check it, then Save changes to publish."); go("dashboard"); }
+                catch (e) { toast(e.message, true); }
+              }
+            })));
+          });
+        } catch (e) { backupBox.textContent = e.message; }
+      }
       loadBackups();
       const pwErr = h("p", { class: "err", hidden: true });
       const pwForm = h("form", {
@@ -858,10 +962,14 @@
         }
       });
       return [
-        panelHead("Account & Backup", "Password, automatic backups and export / import."),
-        h("div", { class: "card" }, h("h3", { text: "🔐 Change password" }), pwForm),
-        h("div", { class: "card" }, h("h3", { text: "🕒 Automatic backups" }),
-          h("p", { class: "help", text: "A copy is saved before every change (last 30 kept). Restore one if something goes wrong." }), backupBox),
+        panelHead("Account & Backup", GH.on ? "GitHub connection, version history and export / import." : "Password, automatic backups and export / import."),
+        GH.on
+          ? h("div", { class: "card" }, h("h3", { text: "🔗 GitHub connection" }),
+              h("p", null, "Saving to ", h("a", { href: "https://github.com/" + GH.owner + "/" + GH.repo, target: "_blank", rel: "noopener", text: GH.owner + "/" + GH.repo }), " (branch " + GH.branch + ")."),
+              h("p", { class: "help", text: "Your access token is kept only in this browser. On a shared computer, use Log out when you finish. To block access completely, delete the token on GitHub (Settings → Developer settings → Fine-grained tokens)." }))
+          : h("div", { class: "card" }, h("h3", { text: "🔐 Change password" }), pwForm),
+        h("div", { class: "card" }, h("h3", { text: GH.on ? "🕒 Version history" : "🕒 Automatic backups" }),
+          h("p", { class: "help", text: GH.on ? "Every Save is kept on GitHub. Load an older version if something goes wrong, then Save to publish it." : "A copy is saved before every change (last 30 kept). Restore one if something goes wrong." }), backupBox),
         h("div", { class: "card" }, h("h3", { text: "📦 Export / import" }),
           h("p", { class: "help", text: "Download all website content as a file (keep it safe), or load a previously exported file." }),
           h("div", { class: "btns", style: "display:flex;gap:.5rem;flex-wrap:wrap" },
@@ -897,9 +1005,19 @@
     const btn = $("#saveBtn");
     btn.disabled = true; btn.textContent = "Saving…";
     try {
-      const r = await api("/api/content", { method: "PUT", body: state.content });
-      state.content.updatedAt = r.updatedAt;
-      clearDirty(); toast("✔ Saved – the website is updated.");
+      if (GH.on) {
+        const err = ghValidate(state.content); if (err) throw new Error(err);
+        const stamp = new Date().toISOString();
+        const c = Object.assign({}, state.content, { updatedAt: stamp });
+        await ghCommit(c, "Admin: update website content (" + stamp.slice(0, 16).replace("T", " ") + " UTC)");
+        state.content.updatedAt = stamp;
+        clearDirty(); toast("✔ Saved to GitHub – the live website updates in about 1–2 minutes.");
+        ghWatchLive(stamp);
+      } else {
+        const r = await api("/api/content", { method: "PUT", body: state.content });
+        state.content.updatedAt = r.updatedAt;
+        clearDirty(); toast("✔ Saved – the website is updated.");
+      }
     } catch (e) { toast(e.message, true); btn.disabled = false; }
     btn.textContent = "Save changes";
   });
@@ -908,6 +1026,7 @@
   });
   $("#logoutBtn").addEventListener("click", async () => {
     if (state.dirty && !confirm("You have unsaved changes. Log out anyway?")) return;
+    if (GH.mode) { ghForget(); clearDirty(); showGithubLogin(); return; }
     try { await api("/api/logout", { method: "POST" }); } catch (e) { /* ignore */ }
     clearDirty(); showLogin();
   });
@@ -920,6 +1039,7 @@
     if (configured) $("#loginPw").focus();
   }
   async function loadContent() {
+    if (GH.on) { state.content = JSON.parse(await ghFile("data/content.json")); GH.pending = {}; clearDirty(); return; }
     const res = await fetch("/api/content", { credentials: "same-origin", cache: "no-store" });
     state.content = await res.json();
     clearDirty();
@@ -927,11 +1047,13 @@
   async function showApp() {
     await loadContent();
     $("#authView").hidden = true; $("#appView").hidden = false;
+    $$('#sidebar [data-tab="enquiries"]').forEach((b) => { b.hidden = GH.on; });
     refreshEnquiryBadge();
     go((location.hash || "").slice(1) || "dashboard");
   }
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (GH.mode) return ghConnect();
     const err = $("#loginErr"); err.hidden = true;
     try {
       await api("/api/login", { method: "POST", body: { password: $("#loginPw").value } });
@@ -956,6 +1078,72 @@
       h("p", { class: "muted", text: "On the live website (hosted with Node.js) the Admin Portal link works directly." }));
   }
 
+  function ghValidate(c) {
+    if (!c || !c.settings || !Array.isArray(c.products) || !Array.isArray(c.sections)) return "Content looks damaged – nothing was saved.";
+    const VIDEO_RE = /^https:\/\/((www\.|m\.)?youtube\.com\/|youtu\.be\/|(www\.)?instagram\.com\/)[^\s"'<>]*$/;
+    for (const [i, v] of (c.videos || []).entries()) if (v && v.url && !VIDEO_RE.test(v.url)) return "Video " + (i + 1) + ": only YouTube or Instagram links are allowed.";
+    const g = c.settings.googleReviewUrl; if (g && !/^https:\/\/[^\s"'<>]+$/.test(g)) return "Google review link must start with https://";
+    return "";
+  }
+
+  function showGithubLogin(msg) {
+    GH.mode = true;
+    $("#appView").hidden = true; $("#authView").hidden = false;
+    $("#pwField").hidden = true; $("#loginPw").required = false;
+    const btn = $("#loginBtn"); btn.hidden = false; btn.textContent = "Connect & log in";
+    const note = $("#setupNote"); note.hidden = false; note.textContent = "";
+    note.append(
+      h("strong", { text: "Log in with GitHub" }),
+      h("p", { text: "This website is hosted on GitHub Pages. Every Save publishes your change to GitHub, and the live site updates in about 1–2 minutes." }),
+      h("details", null, h("summary", { text: "How do I get an access token? (one time)" }),
+        h("ol", null,
+          h("li", null, "Open ", h("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener", text: "GitHub → New fine-grained token" }), " (sign in to GitHub)."),
+          h("li", { text: "Token name: DJ website admin. Expiration: e.g. 90 days." }),
+          h("li", { text: "Repository access: Only select repositories → choose this website's repository." }),
+          h("li", { text: "Permissions → Repository permissions → Contents: Read and write." }),
+          h("li", { text: "Generate token, copy it and paste it below. Never share it in chat, email or WhatsApp." }))));
+    let box = $("#ghFields");
+    if (!box) {
+      box = h("div", { id: "ghFields" },
+        h("label", { class: "fld" }, h("span", { text: "GitHub repository (owner/name)" }), h("input", { id: "ghRepo", required: true, placeholder: "username/repository", autocomplete: "off", spellcheck: false })),
+        h("label", { class: "fld" }, h("span", { text: "Access token" }), h("input", { id: "ghToken", type: "password", required: true, autocomplete: "off", spellcheck: false, placeholder: "github_pat_…" })),
+        h("label", { class: "chk" }, h("input", { id: "ghRemember", type: "checkbox" }), " Keep me logged in on this device (don't tick on shared computers)"));
+      $("#loginErr").before(box);
+    }
+    $("#ghRepo").value = $("#ghRepo").value || ghGuessRepo();
+    $("#ghToken").value = "";
+    const err = $("#loginErr"); err.hidden = !msg; err.textContent = msg || "";
+  }
+
+  async function ghConnect(saved) {
+    const err = $("#loginErr");
+    const repoIn = saved ? saved.repo : $("#ghRepo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$|\/+$/g, "");
+    const token = saved ? saved.token : $("#ghToken").value.trim();
+    const m = /^([\w.-]+)\/([\w.-]+)$/.exec(repoIn);
+    try {
+      if (!m) throw new Error("Repository must look like username/repository.");
+      if (!token) throw new Error("Please paste your access token.");
+      Object.assign(GH, { owner: m[1], repo: m[2], token });
+      const info = await gh(ghRepoPath());
+      if (!info.permissions || !info.permissions.push) throw new Error("This token can read but not change the repository. Give it Contents: Read and write.");
+      GH.branch = info.default_branch || "main"; GH.on = true;
+      if (!saved) {
+        const keep = $("#ghRemember").checked;
+        try {
+          (keep ? localStorage : sessionStorage).setItem(GH_KEY, JSON.stringify({ repo: repoIn, token }));
+          (keep ? sessionStorage : localStorage).removeItem(GH_KEY);
+          localStorage.setItem(GH_KEY + "-repo", JSON.stringify(repoIn));
+        } catch (e) { /* storage blocked – stays logged in for this page only */ }
+        $("#ghToken").value = "";
+      }
+      await showApp();
+    } catch (ex) {
+      GH.on = false;
+      if (saved) throw ex;
+      err.textContent = ex.status === 404 ? "Repository not found, or this token has no access to it." : ex.message; err.hidden = false;
+    }
+  }
+
   (async function boot() {
     if (location.protocol === "file:") { showServerNeeded(); return; }
     let s;
@@ -963,7 +1151,13 @@
       const res = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
       s = res.ok && (res.headers.get("content-type") || "").includes("application/json") ? await res.json() : null;
     } catch (e) { s = null; }
-    if (!s || typeof s.configured !== "boolean") { showServerNeeded(); return; }
+    if (!s || typeof s.configured !== "boolean") {
+      // no website server → GitHub Pages (or other static hosting): log in with GitHub
+      GH.mode = true;
+      const saved = ghSaved();
+      if (saved) { try { await ghConnect(saved); return; } catch (e) { /* fall through to the login form */ } }
+      showGithubLogin(); return;
+    }
     try {
       if (!s.configured) showLogin(false);
       else if (!s.loggedIn) showLogin(true);
