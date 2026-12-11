@@ -43,7 +43,7 @@
     doc: "Browser tab", skip: "Accessibility", nav: "Menu", cta: "Buttons", products: "Products section", filter: "Products section",
     services: "Services section", process: "Services section", shape: "LED Studio", studio: "LED Studio", fx: "LED Studio",
     gallery: "Gallery section", enq: "Enquiry section", form: "Enquiry form", err: "Enquiry form", contact: "Contact section",
-    footer: "Footer", toast: "Pop-up messages", msg: "WhatsApp messages", welcome: "Welcome screen"
+    footer: "Footer", pwa: "Install app / offline", toast: "Pop-up messages", msg: "WhatsApp messages", welcome: "Welcome screen"
   };
 
   const $ = (s, el = document) => el.querySelector(s);

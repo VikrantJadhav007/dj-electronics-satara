@@ -72,6 +72,12 @@ If you also edit locally (`npm start`), run `git pull` before pushing so online 
 - **Name Board** – visitors type their mandal/event name and see it scroll on a pixel LED board.
 - **Download image** / **Share design** – saves a branded PNG or shares a link that reopens the exact design.
 
+## Install as app + offline (PWA)
+- Visitors see an **Install App** banner (after ~20 s) and a footer button. Android/Chrome installs with one tap; iPhone shows "Share → Add to Home Screen" steps.
+- `sw.js` saves the site on the phone: page and `data/` are fetched fresh when online (Admin changes appear at once) and the saved copy is used offline. Admin, API, videos and maps are never stored.
+- Works only over HTTPS (GitHub Pages, or the custom domain with "Enforce HTTPS").
+- Changing image files that keep the same name: bump `VERSION` in `sw.js` so phones refresh them.
+
 ## Welcome sound (first visit)
 Browsers block sound until the visitor taps, so first-time visitors see a welcome screen with **“Enter with sound”**.
 The sequence is: DJ intro → spoken “Welcome to DJ Electronic's Satara” → “श्री स्वामी समर्थ, जय जय स्वामी समर्थ” for 15 s (adjustable) → fade out.

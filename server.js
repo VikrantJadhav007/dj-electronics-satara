@@ -45,7 +45,7 @@ const MIME = {
 };
 
 // Only these paths are ever served as files. Everything else (server.js, data/admin.json, backups, tools…) is private.
-const PUBLIC_FILES = new Set(["/index.html", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/data/content.js", "/data/content.json"]);
+const PUBLIC_FILES = new Set(["/index.html", "/manifest.webmanifest", "/sw.js", "/robots.txt", "/sitemap.xml", "/data/content.js", "/data/content.json"]);
 const PUBLIC_DIRS = ["/assets/", "/admin/", "/uploads/"];
 
 fs.mkdirSync(UPLOADS, { recursive: true });

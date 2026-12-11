@@ -367,7 +367,7 @@
     toastEl.textContent = msg; toastEl.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
   }
-  function openWhatsApp(text) { toast(t("toast.opening")); window.open(waLink(text), "_blank", "noopener"); }
+  function openWhatsApp(text) { toast(navigator.onLine === false ? t("pwa.needNet") : t("toast.opening")); window.open(waLink(text), "_blank", "noopener"); }
 
   /* ---------------- Header / nav ---------------- */
   const header = $(".site-header"), toTop = $("#toTop");
@@ -852,6 +852,63 @@
       })
       .catch(() => { /* offline or no JSON – keep what we have */ });
   }
+  /* ---------------- Install as app (PWA) + offline ---------------- */
+  (function pwa() {
+    const secure = window.isSecureContext && /^https?:$/.test(location.protocol);
+    if (secure && "serviceWorker" in navigator) {
+      window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => { /* offline mode unavailable */ }); });
+    }
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const banner = $("#installBanner"), footerBtn = $("#installFooter"), iosDlg = $("#iosInstall");
+    const DISMISS_KEY = "dje-install-later";
+    let deferred = null;
+    const recentlyDismissed = () => { try { return Date.now() - (+localStorage.getItem(DISMISS_KEY) || 0) < 14 * 864e5; } catch (e) { return false; } };
+    const canOffer = () => !standalone && (deferred || (isIOS && secure));
+    function offer() {
+      if (!canOffer()) return;
+      footerBtn.hidden = false;
+      if (recentlyDismissed()) return;
+      // wait until the visitor has looked around (and the welcome screen is closed)
+      setTimeout(function show() {
+        if (document.querySelector(".welcome-overlay:not([hidden])")) return setTimeout(show, 4000);
+        if (canOffer()) banner.hidden = false;
+      }, 20000);
+    }
+    async function install() {
+      banner.hidden = true;
+      if (deferred) {
+        deferred.prompt();
+        const choice = await deferred.userChoice.catch(() => null);
+        deferred = null;
+        if (choice && choice.outcome === "accepted") footerBtn.hidden = true;
+      } else if (isIOS) {
+        if (iosDlg.showModal) iosDlg.showModal(); else iosDlg.setAttribute("open", "");
+      }
+    }
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; offer(); });
+    window.addEventListener("appinstalled", () => { banner.hidden = true; footerBtn.hidden = true; deferred = null; toast(t("pwa.installed")); });
+    if (isIOS) offer();
+    $("#installYes").addEventListener("click", install);
+    footerBtn.addEventListener("click", install);
+    $("#installLater").addEventListener("click", () => { banner.hidden = true; try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) { /* ignore */ } });
+
+    // offline notice
+    const pill = $("#offlinePill");
+    const net = (first) => {
+      const off = navigator.onLine === false;
+      pill.hidden = !off;
+      document.body.classList.toggle("is-offline", off);
+      if (!off && !first) toast(t("pwa.online"));
+    };
+    window.addEventListener("online", () => net(false));
+    window.addEventListener("offline", () => net(false));
+    net(true);
+
+    // home-screen shortcut "Call"
+    if (new URLSearchParams(location.search).get("action") === "call" && S.phone) location.href = "tel:+91" + String(S.phone).replace(/\D/g, "").slice(-10);
+  })();
+
   // shared helpers for welcome.js
   window.DJE = { t, L, applyLang, getLang: () => lang };
   document.documentElement.classList.remove("no-js");

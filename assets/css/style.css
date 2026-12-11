@@ -584,3 +584,24 @@ body.welcome-open { overflow: hidden; }
   .cal-grid { gap: 4px; }
   .cal-day { border-radius: 8px; font-size: .9rem; }
 }
+
+/* =========================================================
+   Install as app (PWA) + offline
+   ========================================================= */
+.install-banner { position: fixed; left: 1.5rem; bottom: 1.5rem; z-index: 90; width: min(400px, calc(100vw - 2rem)); display: flex; gap: .9rem; align-items: flex-start; padding: 1rem 1.1rem; border-radius: var(--radius); background: rgba(22, 14, 36, .97); border: 1px solid rgba(255, 179, 0, .45); box-shadow: 0 18px 50px -12px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 138, 0, .15); animation: installIn .4s ease-out; }
+.install-banner img { border-radius: 14px; flex: none; }
+.install-copy strong { display: block; font-size: 1.05rem; }
+.install-copy p { margin: .25rem 0 .7rem; font-size: .9rem; color: var(--muted); line-height: 1.45; }
+.install-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
+@keyframes installIn { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ios-install { max-width: 420px; width: calc(100vw - 2rem); border: 1px solid var(--border); border-radius: var(--radius); background: #160e24; color: var(--text); padding: 1.4rem; }
+.ios-install::backdrop { background: rgba(0, 0, 0, .65); }
+.ios-install h3 { margin: 0 0 .8rem; }
+.ios-install ol { margin: 0 0 1.2rem; padding-left: 1.2rem; display: grid; gap: .6rem; }
+.ios-share { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: #0a84ff; color: #fff; font-size: .8rem; }
+.offline-pill { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 95; max-width: calc(100vw - 2rem); padding: .45rem 1rem; border-radius: 999px; background: #3a2a00; border: 1px solid var(--amber); color: #ffe2a0; font-size: .88rem; font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+.install-link { color: var(--amber); }
+@media (max-width: 640px) {
+  .install-banner { left: 1rem; right: 1rem; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .offline-pill { top: 68px; font-size: .8rem; }
+}

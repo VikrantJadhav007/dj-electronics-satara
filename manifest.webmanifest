@@ -1,12 +1,52 @@
 {
+  "id": "./",
   "name": "DJ Electronic's Satara",
   "short_name": "DJE Satara",
   "description": "Pixel LED designing, controller programming & DJ amplifiers – Satara",
-  "start_url": "./index.html",
+  "lang": "mr",
+  "start_url": "./?source=app",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0b0714",
   "theme_color": "#0b0714",
+  "categories": [
+    "business",
+    "entertainment"
+  ],
   "icons": [
-    { "src": "assets/img/logo.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }
+    {
+      "src": "assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Call",
+      "short_name": "Call",
+      "url": "./?action=call"
+    },
+    {
+      "name": "LED Studio",
+      "url": "./#studio"
+    },
+    {
+      "name": "Book a Date",
+      "url": "./#calendar"
+    }
   ]
 }
