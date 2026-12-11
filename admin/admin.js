@@ -58,6 +58,8 @@
   const GH_KEY = "dje-gh";
   function ghGuessRepo() {
     try { const s = JSON.parse(localStorage.getItem(GH_KEY + "-repo") || "null"); if (s) return s; } catch (e) { /* ignore */ }
+    const meta = document.querySelector('meta[name="dje-github-repo"]');
+    if (meta && /^[\w.-]+\/[\w.-]+$/.test(meta.content)) return meta.content;
     if (/\.github\.io$/i.test(location.hostname)) {
       const owner = location.hostname.split(".")[0];
       const first = location.pathname.split("/")[1] || "";

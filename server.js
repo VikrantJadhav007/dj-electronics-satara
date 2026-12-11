@@ -37,6 +37,7 @@ const clean = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u00
 
 const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json",
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
   ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8",
@@ -44,7 +45,7 @@ const MIME = {
 };
 
 // Only these paths are ever served as files. Everything else (server.js, data/admin.json, backups, tools…) is private.
-const PUBLIC_FILES = new Set(["/index.html", "/manifest.webmanifest", "/data/content.js", "/data/content.json"]);
+const PUBLIC_FILES = new Set(["/index.html", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/data/content.js", "/data/content.json"]);
 const PUBLIC_DIRS = ["/assets/", "/admin/", "/uploads/"];
 
 fs.mkdirSync(UPLOADS, { recursive: true });
