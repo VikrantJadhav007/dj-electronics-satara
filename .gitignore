@@ -7,3 +7,6 @@ data/backups/*
 node_modules/
 .env
 .claude/
+
+# Promo videos (large files – keep out of the website)
+promo/
